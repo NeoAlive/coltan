@@ -24,6 +24,7 @@ public final class ColtanConfig {
     private static final ForgeConfigSpec.IntValue SBW_LIGHT_FADE_STEP;
     private static final ForgeConfigSpec.IntValue SBW_LIGHT_RADIUS_CAP;
     private static final ForgeConfigSpec.IntValue SBW_LIGHT_CHECKS_PER_TICK;
+    private static final ForgeConfigSpec.BooleanValue SBW_VOLUMETRIC_EXPLOSIONS;
 
     /** See {@link #SBW_INSTANCED_PARTICLES}. */
     public static volatile boolean sbwInstancedParticles = true;
@@ -57,6 +58,9 @@ public final class ColtanConfig {
 
     /** See {@link #SBW_LIGHT_CHECKS_PER_TICK}. */
     public static volatile int sbwLightChecksPerTick;
+
+    /** See {@link #SBW_VOLUMETRIC_EXPLOSIONS}. */
+    public static volatile boolean sbwVolumetricExplosions;
 
     /** See {@link #VEHICLE_DISTANCE_THROTTLE}. Off until the config loads. */
     public static volatile boolean vehicleDistanceThrottle;
@@ -133,6 +137,13 @@ public final class ColtanConfig {
                                 "Most live Superb Warfare light updates queued per tick; the rest wait for",
                                 "the next ticks. Expiring lights are never delayed. 0 = unlimited.")
                         .defineInRange("lightChecksPerTick", 0, 0, 65536);
+        SBW_VOLUMETRIC_EXPLOSIONS =
+                builder.comment(
+                                "Experimental, needs GemRender 0.1.25 or newer. Draw each Superb Warfare",
+                                "explosion as one GemRender volumetric effect instead of its particle burst.",
+                                "Falls back to the particles whenever the effect cannot be drawn (any shader pack,",
+                                "unsupported driver).")
+                        .define("volumetricExplosions", false);
         builder.pop();
         SPEC = builder.build();
     }
@@ -163,6 +174,7 @@ public final class ColtanConfig {
             sbwLightFadeStep = SBW_LIGHT_FADE_STEP.get();
             sbwLightRadiusCap = SBW_LIGHT_RADIUS_CAP.get();
             sbwLightChecksPerTick = SBW_LIGHT_CHECKS_PER_TICK.get();
+            sbwVolumetricExplosions = SBW_VOLUMETRIC_EXPLOSIONS.get();
         }
     }
 }

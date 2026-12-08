@@ -41,6 +41,7 @@ public final class SbwGemCompat {
                     SbwMunitionGemCompat.init();
                     SbwProjectileGemCompat.init();
                     com.neoalive.coltan.client.compat.sbw.fx.SbwFx.init();
+                    SbwExplosionEffects.init();
                     // Pre-world: build catalogs (disk-cache / defaults OK without a Level) and
                     // register
                     // Flywheel visualizers so login entity packets already match a factory.

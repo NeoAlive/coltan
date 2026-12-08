@@ -21,7 +21,7 @@ Coltan compiles against local jars (not bundled). Put these files in `libs/`:
 
 | File | Source |
 |------|--------|
-| `gemrender-1.20.1-0.1.20.jar` | The released GemRender 0.1.20 jar from CurseForge, renamed. Do not use a local GemRender build: players run the release, and compiling against a patched build hides missing methods until runtime |
+| `gemrender-1.20.1-0.1.25.jar` | The released GemRender 0.1.25 jar from CurseForge, renamed. Do not use a local GemRender build: players run the release, and compiling against a patched build hides missing methods until runtime |
 | `superbwarfare-0.8.10.jar` | **sbw-0.8.10** — SBW 0.8.10 non-`-all` jar, renamed |
 | `superbwarfare-0.8.9.1.jar` | **main** — from `temp/superbwarfare-0.8.9.1-hotfix-…-all.jar`, renamed |
 | `simpleenemymod-1.20.1-0.1.6-beta.jar` | SEM build output (compileOnly for unit bridge) |
@@ -76,9 +76,25 @@ On by default (`sbwInstancedParticles` under `[particles]`). It replaces the ear
 - **Draw:** `client/compat/fx/FxRenderer` with the `coltan:fx_particle` shader, one GL 3.3 instanced draw per material (soft, translucent, lit, opaque) using vanilla's particle uniforms and each render type's blend state. No SSBO, indirect, compute or persistent mapping. It draws before the particle pose is popped, in the matching Oculus pass.
 - **Off switches:** a shader pack, missing GL 3.3, or any exception turns it off and new particles go back to vanilla.
 
+### Shader packs (Oculus)
+
+- Install **Colorwheel** with Oculus. Without it Flywheel turns instancing off under a shader pack, so every bridged model draws on the CPU (GemRender shows a toast and a chat warning).
+- With Colorwheel the pack replaces Flywheel's fragment shader: Flywheel models (vehicles, BER blocks, projectiles, SEM units, corpses) get no GemRender PBR or lights, translucent parts are dropped, and the pack's parallax occlusion mapping must be off or they render near black. A flat look is expected.
+- Guns, armor, munitions and the first-person hand use GemRender's own direct program and look the same as without a pack.
+- GemRender 1.20.1 Forge ships with its Iris layer off (`iris_supported=false`, still so at GemRender HEAD 0.1.27), so none of its shader pack integration (PBR loader, guest pipeline) is present on Forge.
+- Coltan's instanced particles turn off under a pack, see above.
+
 ### Oculus single draw
 
 Oculus' MIXED particle setting is also used without a shader pack, and its phase filter lets mod render types through both passes, so SBW's soft translucent flares were drawn twice (double cost, double alpha). `ParticleEngineOculusPhaseMixin` skips those types in the OPAQUE pass when no pack is active (`oculusSingleDraw`, default true).
+
+### Volumetric explosions (`[sbw] volumetricExplosions`, experimental, default off)
+
+`SbwExplosionParticlesMixin` hooks SBW's `ParticleTool.spawnExplosionParticlesClient` and `SbwExplosionEffects` spawns one GemRender `Effects` entry per explosion instead (`IMPACT` scaled to about 1.2 times the tier blast radius, `NUCLEAR` for `EPIC`; the screen-wide SceneEffects grade is drawn for `EPIC` only). Every SBW explosion particle, including the delayed columns, is skipped; SBW's light flash, sound and shake stay. Needs GemRender 0.1.25+.
+
+- GemRender 1.20.1 Forge never drives its effect service (its events are NeoForge 1.21.1 only), so Coltan calls `Effects.beginFrame` on render tick start and `SceneEffects.draw` after the level. Upstream has not tested this on Forge.
+- Off under any shader pack: with Colorwheel the pack replaces the volume's fragment stage and the effect draws nothing (verified in game). When `Effects.spawn` returns false (no Flywheel backend, too few texture units) or throws, SBW's particles draw as before; an exception disables the feature for the session (`[coltan:fail]`). Debug category `fx` logs the choice per tier.
+- Volumes are GemRender's own raymarch draw. After testing on Intel Meteor Lake with Mesa, check `journalctl -k | grep "GPU hang"`.
 
 ### SBW core compat (`[sbw]`, needs SBW only, not GemRender)
 

@@ -9,6 +9,7 @@
     "SbwGunGeoItemMixin",
     "SbwMunitionItemMixin",
     "SbwClientEventHandlerMixin",
+    "SbwExplosionParticlesMixin",
     "ParticleEngineFxMixin",
     "ParticleEngineOculusPhaseMixin",
     "SbwLightDedupeMixin",
