@@ -89,7 +89,9 @@ Booted by `SbwCoreCompat` whenever Superb Warfare is loaded; `SbwCore.active` ga
   - `lightClientOnly`: SBW's light mixins also patch the integrated server's light engine in singleplayer, which baked spark light into saved chunks with no expiry recheck (stale lights). `getLevel` answers "no spark" off the render thread.
   - The spark registry is cleared on client level unload, since its keys carry no dimension.
   - Optional, default off: `lightFadeStep`, `lightChecksPerTick`, `lightDistance`, `lightRadiusCap`.
-  - Cleaning light already saved in a world is tacz_sewv's `/sewv relight`.
+  - Cleaning light already saved in a world is tacz_sewv's `/sewv relight` (tacz_sewv releases after 0.1.7). With 0.1.7 the fix still stops new stale light; old patches clear when nearby blocks change.
+
+**tacz_sewv compatibility:** works with the released tacz_sewv 0.1.7. That jar reaches Coltan only through the reflective `setResolver` calls on `ColtanVehicleSkins`, `ColtanArmorSkins` and `ColtanCorpseSkins` (unchanged), and hooks none of `LightPositionRegistry`, `ParticleEngine` or SBM's armor mesh draw. Its `MixinGeoArmorRenderer` swaps the texture argument inside `renderArmorToBuffer`, a different call from the one `SbmArmorBakedMixin` redirects, so crew skins stay on baked armor.
 - **Baked armor** (`bakedArmor`, `SbmArmorBakedMixin`): inside `GeoArmorRendererV2.renderArmorToBuffer` (exact class only), the per-cube tree draw is swapped for a baked `BedrockArmorInstance` (`client/compat/sbw/armor/BakedSbmArmor`). Push, baby scaling, render type and texture stay SBM's, so tacz_sewv's crew skins still apply. Covers any wearer of armor that GemRender does not claim.
 
 ### Static blocks stay chunk-meshed
