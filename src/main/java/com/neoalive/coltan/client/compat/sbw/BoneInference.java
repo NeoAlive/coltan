@@ -177,8 +177,8 @@ public final class BoneInference {
     }
 
     /**
-     * GemRender skips {@code poly_mesh} and {@code texture_meshes}, and refuses a file with more
-     * than 256 bones.
+     * What Coltan cannot draw through GemRender: {@code texture_meshes}, or more than 256 bones.
+     * {@code poly_mesh} bones are added back by {@link PolyMeshParts}.
      */
     public static boolean gemRenderDrops(ResourceLocation geo) {
         JsonObject root = readJson(geo);
@@ -189,23 +189,26 @@ public final class BoneInference {
         if (geometry == null) {
             return false;
         }
-        JsonArray bones = array(geometry, "bones");
-        if (bones.size() > 256) {
-            return true;
-        }
-        for (JsonElement element : bones) {
-            if (!element.isJsonObject()) {
-                continue;
-            }
-            JsonObject bone = element.getAsJsonObject();
-            if (bone.has("poly_mesh") || bone.has("texture_meshes")) {
+        return array(geometry, "bones").size() > 256 || hasBoneKey(geometry, "texture_meshes");
+    }
+
+    /** {@code texture_meshes} bones: SBM draws them, neither GemRender nor Coltan does. */
+    public static boolean hasTextureMeshes(ResourceLocation geo) {
+        JsonObject root = readJson(geo);
+        JsonObject geometry = root == null ? null : firstGeometry(root);
+        return geometry != null && hasBoneKey(geometry, "texture_meshes");
+    }
+
+    private static boolean hasBoneKey(JsonObject geometry, String key) {
+        for (JsonElement element : array(geometry, "bones")) {
+            if (element.isJsonObject() && element.getAsJsonObject().has(key)) {
                 return true;
             }
         }
         return false;
     }
 
-    private static JsonObject firstGeometry(JsonObject root) {
+    static JsonObject firstGeometry(JsonObject root) {
         if (root.has("minecraft:geometry") && root.get("minecraft:geometry").isJsonArray()) {
             JsonArray geometries = root.getAsJsonArray("minecraft:geometry");
             if (!geometries.isEmpty() && geometries.get(0).isJsonObject()) {
@@ -221,12 +224,12 @@ public final class BoneInference {
         return null;
     }
 
-    private static JsonArray array(JsonObject json, String key) {
+    static JsonArray array(JsonObject json, String key) {
         JsonElement value = json.get(key);
         return value == null || !value.isJsonArray() ? new JsonArray() : value.getAsJsonArray();
     }
 
-    private static JsonObject readJson(ResourceLocation location) {
+    static JsonObject readJson(ResourceLocation location) {
         Optional<Resource> resource =
                 Minecraft.getInstance().getResourceManager().getResource(location);
         if (resource.isEmpty()) {

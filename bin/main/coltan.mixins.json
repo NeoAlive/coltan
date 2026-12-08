@@ -9,8 +9,12 @@
     "SbwGunGeoItemMixin",
     "SbwMunitionItemMixin",
     "SbwClientEventHandlerMixin",
-    "SbwClientLevelParticleMixin",
-    "SbwClientLevelBlockMixin"
+    "ParticleEngineFxMixin",
+    "ParticleEngineOculusPhaseMixin",
+    "SbwLightDedupeMixin",
+    "SbwLightClientOnlyMixin",
+    "SbwLightSparkLimitsMixin",
+    "SbmArmorBakedMixin"
   ],
   "injectors": {
     "defaultRequire": 0

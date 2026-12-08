@@ -80,14 +80,14 @@ public final class VehicleBridgeCache {
         ResourceLocation generated = generatedGeoId(profile, lodIndex);
         try {
             if (ColtanBridgePack.serves(generated)) {
-                return BedrockImporter.loadParts(generated, texture);
+                return PolyMeshParts.augment(BedrockImporter.loadParts(generated, texture), geo);
             }
             ColtanDebug.failOnce(
                     "vehicle-geo-raw-" + id,
                     "no generated geo for %s, importing %s without bridge bones or clips",
                     id,
                     geo);
-            return BedrockImporter.loadParts(geo, texture);
+            return PolyMeshParts.augment(BedrockImporter.loadParts(geo, texture), geo);
         } catch (Exception | LinkageError e) {
             if (!id.getPath().contains("/skin/") && FAILED.add(profile.entityId())) {
                 Coltan.LOGGER.warn(
@@ -454,13 +454,18 @@ public final class VehicleBridgeCache {
                         candidate.geo(),
                         candidate.texture(),
                         candidate.animation());
-        if (override.renderMode() == null
-                && SbwGemPresence.SBW_OPTIMIZED
-                && mode.mode() != VehicleRenderMode.PASSTHROUGH
-                && yieldsToSbwOptimized(candidate.geo(), sample.lods())) {
-            mode =
-                    new VehicleRenderModes.Decision(
-                            VehicleRenderMode.PASSTHROUGH, "sbwoptimized draws this geo");
+        if (override.renderMode() == null && mode.mode() != VehicleRenderMode.PASSTHROUGH) {
+            if (anyLod(candidate.geo(), sample.lods(), BoneInference::hasTextureMeshes)) {
+                mode =
+                        new VehicleRenderModes.Decision(
+                                VehicleRenderMode.PASSTHROUGH,
+                                "texture_meshes bones, only SBW draws them");
+            } else if (SbwGemPresence.SBW_OPTIMIZED
+                    && anyLod(candidate.geo(), sample.lods(), BoneInference::gemRenderDrops)) {
+                mode =
+                        new VehicleRenderModes.Decision(
+                                VehicleRenderMode.PASSTHROUGH, "sbwoptimized draws this geo");
+            }
         }
         ColtanDebug.whenChanged(
                 ColtanDebug.Cat.VEHICLE,
@@ -529,14 +534,17 @@ public final class VehicleBridgeCache {
                 mode.mode());
     }
 
-    /** Mesh geos and files over GemRender's bone cap. SBW Optimized draws those. */
-    private static boolean yieldsToSbwOptimized(ResourceLocation geo, List<LodEntry> lods) {
-        if (BoneInference.gemRenderDrops(geo)) {
+    /** True when the base geo or any LOD geo matches. */
+    private static boolean anyLod(
+            ResourceLocation geo,
+            List<LodEntry> lods,
+            java.util.function.Predicate<ResourceLocation> test) {
+        if (test.test(geo)) {
             return true;
         }
         for (LodEntry lod : lods) {
             ResourceLocation lodGeo = lod.geo();
-            if (lodGeo != null && !lodGeo.equals(geo) && BoneInference.gemRenderDrops(lodGeo)) {
+            if (lodGeo != null && !lodGeo.equals(geo) && test.test(lodGeo)) {
                 return true;
             }
         }
